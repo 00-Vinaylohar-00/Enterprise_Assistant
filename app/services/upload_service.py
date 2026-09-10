@@ -70,21 +70,34 @@ def upload_pdf(uploaded_file):
     except FileExistsError:
         return False,"This PDF has already been uploaded. "
     
-    documents=load_pdf(file_path)
-    
-    if not documents or all(not doc.page_content.strip() for doc in documents):
-        return False, "The uploaded PDF contains no selectable text. It appears to be a scanned/image-based PDF, which is not supported yet."
-    
-    print("Document:",len(documents))
+    try:
+        documents=load_pdf(file_path)
         
-    chunks=split_documents(documents)
-    print("chunks:",len(chunks))
-    
-    add_documents_to_vector_store(chunks)
-    
-    return True,"PDF uploaded successfully"
+        if not documents or all(not doc.page_content.strip() for doc in documents):
+            
+            file_path.unlink(missing_ok=True)
+            
+            return False, "The uploaded PDF contains no selectable text. It appears to be a scanned/image-based PDF, which is not supported yet."
+        
+        print("Document:",len(documents))
+            
+        chunks=split_documents(documents)
+        print("chunks:",len(chunks))
+        
+        for chunk in chunks:
+            chunk.metadata["file_name"] = file_path.name
+        
+        add_documents_to_vector_store(chunks)
+        
+        return True,"PDF uploaded successfully"
 
-    
+    except Exception as e:
+        
+        file_path.unlink(missing_ok=True)
+        
+        print(f"Error while processing PDF: {e}")
+        
+        return False, "unable to process the PDF. Please try again."
     
     
     

@@ -86,6 +86,17 @@ for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.write(message["content"])
             
+            if message["role"]== "assistant":
+                sources= message.get("sources",[])
+                
+                if sources:
+                    st.markdown("**Reference**")
+                    
+                    for source in sources:
+                        st.write(
+                            f"{source['file']}(Page{source['page']})"
+                        )
+            
 question = st.chat_input("Ask a question...")
 
 if question:
@@ -104,22 +115,28 @@ if question:
             FASTAPI_URL,json={"question":question})
             response.raise_for_status()
             data=response.json()
+            
+        assistant_message={
+            "role": "assistant",
+            "content":data["answer"],
+            "sources": data.get("sources",[])
+        }    
         
         with st.chat_message("assistant"):
             st.write(data["answer"])
-        
+
+            if data.get("sources"):
+                
+                st.markdown("**Reference**")
+                
+                for source in data["sources"]:
+                    st.write(
+                        f"{source['file']}(Page{source['page']})"
+                    )
         st.session_state.messages.append(
-    {
-        "role": "assistant",
-        "content": data["answer"]
-    }
-)
-    
-        st.markdown("References")
-        for source in data["sources"]:
-            st.write(
-            f"{source['file']}(Page{source['page']})"
+            assistant_message
         )
+     
             
     except requests.exceptions.ConnectionError:
         st.error(

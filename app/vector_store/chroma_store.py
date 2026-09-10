@@ -1,3 +1,4 @@
+from pathlib import Path
 from langchain_chroma import Chroma 
 from langchain_core.documents import Document
 from app.config.settings import CHROMA_DB_PATH
@@ -19,10 +20,20 @@ def create_vector_store(documents:list[Document]): # without frontend
 
 def add_documents_to_vector_store(documents): #After Fronntend
     
+    if not documents:
+        raise ValueError("No documents provided.")
     
     print("Received documents:", len(documents))
+    
+    for doc in documents:
+        source=doc.metadata.get("source")
+            
+        if source:
+            doc.metadata["file_name"]=Path(source).name
+            
     print("First document:", documents[0].page_content[:100] if documents else "No documents")
-
+    
+    print("First document file:",documents[0].metadata.get("file_name")) 
 
     vector_store = Chroma(
         persist_directory=CHROMA_DB_PATH,
