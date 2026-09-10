@@ -8,3 +8,6 @@ data/raw/
 .pytest_cache/
 .vscode/
 *.log
+# Temporary test/debug files
+test_retrival.py
+test_gemini.py
